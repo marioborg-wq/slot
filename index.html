@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KTO Fortune</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        min-height: 100vh;
+        background: linear-gradient(160deg, #0a0a0f 0%, #111118 50%, #0a0a0f 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        padding: 16px;
+        color: #fff;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse at 15% 10%, rgba(255,103,103,0.07) 0%, transparent 55%),
+          radial-gradient(ellipse at 85% 85%, rgba(0,221,112,0.05) 0%, transparent 55%);
+        z-index: 0;
+      }
+
+      #app {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 420px;
+      }
+
+      /* ── HEADER / KTO WORDMARK ── */
+      header {
+        text-align: center;
+        margin-bottom: 16px;
+        padding: 4px 0;
+      }
+      .kto-wordmark {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 2px;
+      }
+      .kto-brand {
+        font-size: clamp(32px, 8vw, 48px);
+        font-weight: 900;
+        color: #ff6767;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        line-height: 1;
+        text-shadow: 0 0 32px rgba(255,103,103,0.45), 0 2px 8px rgba(0,0,0,0.6);
+      }
+      .kto-game {
+        font-size: clamp(18px, 4.5vw, 28px);
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+      header p {
+        color: #00dd70;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        margin-top: 5px;
+      }
+
+      /* ── STATS ── */
+      #stats {
+        display: flex;
+        gap: 0;
+        margin-bottom: 12px;
+        background: rgba(255,255,255,0.04);
+        border-radius: 12px;
+        border: 1px solid rgba(255,103,103,0.2);
+        overflow: hidden;
+        width: 100%;
+      }
+      .stat {
+        text-align: center;
+        flex: 1;
+        padding: 10px 8px;
+      }
+      .stat + .stat {
+        border-left: 1px solid rgba(255,255,255,0.07);
+      }
+      .stat-label {
+        font-size: 9px;
+        font-weight: 600;
+        color: #666;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .stat-value { font-size: 18px; font-weight: 700; }
+      #stat-points { color: #fad749; }
+      #stat-spins  { color: #ff6767; }
+      #stat-won    { color: #00dd70; }
+
+      /* ── GAME CARD ── */
+      #game-card {
+        background: linear-gradient(145deg, #111111, #1c1c1c);
+        border: 1px solid rgba(255,103,103,0.25);
+        border-radius: 20px;
+        padding: 20px;
+        width: 100%;
+        box-shadow: 0 0 48px rgba(255,103,103,0.08), 0 2px 0 rgba(255,255,255,0.04) inset;
+        position: relative;
+      }
+
+      /* ── FT BANNER ── */
+      #ft-banner {
+        display: none;
+        background: linear-gradient(90deg, #cc3333, #ff6767, #cc3333);
+        border-radius: 8px;
+        padding: 7px 12px;
+        text-align: center;
+        margin-bottom: 10px;
+        border: 1px solid rgba(255,103,103,0.6);
+        font-size: 12px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        animation: pulse 1s infinite alternate;
+      }
+
+      /* ── X10 BANNER ── */
+      #x10-banner {
+        display: none;
+        background: linear-gradient(90deg, #00aa55, #00dd70, #00aa55);
+        border-radius: 8px;
+        padding: 7px 12px;
+        text-align: center;
+        margin-bottom: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+
+      /* ── CANVAS WRAPPER ── */
+      #game-canvas {
+        background: rgba(0,0,0,0.5);
+        border-radius: 12px;
+        padding: 10px;
+        border: 1px solid rgba(255,103,103,0.15);
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #game-canvas canvas { display: block; border-radius: 6px; }
+
+      /* ── MESSAGE ── */
+      #message {
+        text-align: center;
+        min-height: 36px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #999;
+        margin-bottom: 14px;
+        letter-spacing: 0.3px;
+        line-height: 1.4;
+      }
+
+      /* ── BET SELECTOR ── */
+      #bet-selector {
+        margin-bottom: 14px;
+        flex-direction: column;
+        align-items: center;
+        display: flex;
+      }
+      .bet-label {
+        font-size: 9px;
+        font-weight: 600;
+        color: #555;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+      }
+      .bet-buttons { display: flex; gap: 6px; justify-content: center; }
+      .bet-btn {
+        padding: 7px 11px;
+        border-radius: 8px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        color: #888;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: 'Inter', sans-serif;
+      }
+      .bet-btn:hover { background: rgba(255,103,103,0.12); border-color: rgba(255,103,103,0.3); color: #ff6767; }
+      .bet-btn.active {
+        background: #ff6767;
+        border-color: #ff6767;
+        color: #fff;
+        box-shadow: 0 2px 10px rgba(255,103,103,0.35);
+      }
+      .bet-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      /* ── SPIN BUTTON ── */
+      #spin-btn {
+        width: 100%;
+        padding: 15px;
+        border-radius: 12px;
+        border: none;
+        background: #ff6767;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(255,103,103,0.4);
+        transition: all 0.2s;
+        font-family: 'Inter', sans-serif;
+      }
+      #spin-btn:hover:not(:disabled) {
+        background: #ff5252;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 24px rgba(255,103,103,0.5);
+      }
+      #spin-btn:active:not(:disabled) { transform: translateY(0); }
+      #spin-btn:disabled {
+        background: rgba(255,103,103,0.2);
+        box-shadow: none;
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* ── RESET BUTTON ── */
+      #reset-btn {
+        display: none;
+        width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,103,103,0.3);
+        background: rgba(255,103,103,0.08);
+        color: #ff6767;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-family: 'Inter', sans-serif;
+        transition: all 0.15s;
+      }
+      #reset-btn:hover { background: rgba(255,103,103,0.15); }
+
+      /* ── PAYTABLE ── */
+      #paytable {
+        margin-top: 14px;
+        width: 100%;
+        background: rgba(255,255,255,0.02);
+        border-radius: 12px;
+        padding: 14px 16px;
+        border: 1px solid rgba(255,255,255,0.06);
+      }
+      .paytable-title {
+        font-size: 9px;
+        font-weight: 700;
+        color: #444;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      .paytable-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px 12px;
+      }
+      .paytable-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+      .paytable-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+      .paytable-label { color: #888; flex: 1; font-weight: 500; }
+      .paytable-payout { color: #fad749; font-weight: 700; }
+      .paytable-note {
+        margin-top: 10px;
+        padding: 7px 10px;
+        background: rgba(0,221,112,0.06);
+        border-radius: 8px;
+        border: 1px solid rgba(0,221,112,0.2);
+        font-size: 11px;
+        font-weight: 500;
+        color: #00dd70;
+        text-align: center;
+        letter-spacing: 0.3px;
+      }
+
+      /* ── FOOTER ── */
+      footer {
+        color: rgba(255,255,255,0.18);
+        font-size: 10px;
+        font-weight: 500;
+        margin-top: 14px;
+        letter-spacing: 1px;
+        text-align: center;
+      }
+
+      /* ── ANIMATIONS ── */
+      @keyframes pulse {
+        from { opacity: 1; box-shadow: 0 0 0 rgba(255,103,103,0); }
+        to   { opacity: 0.85; box-shadow: 0 0 16px rgba(255,103,103,0.4); }
+      }
+
+      /* ── AUTH OVERLAY ── */
+      #auth-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: linear-gradient(160deg, #0a0a0f 0%, #111118 50%, #0a0a0f 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 32px;
+      }
+      #auth-overlay.hidden { display: none; }
+
+      .auth-logo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .auth-kto {
+        font-size: 56px;
+        font-weight: 900;
+        color: #ff6767;
+        letter-spacing: 4px;
+        line-height: 1;
+        text-shadow: 0 0 40px rgba(255,103,103,0.5);
+      }
+      .auth-fortune {
+        font-size: 18px;
+        font-weight: 600;
+        color: #fff;
+        letter-spacing: 10px;
+        text-transform: uppercase;
+      }
+      #auth-overlay p {
+        color: #666;
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.3px;
+        text-align: center;
+        max-width: 280px;
+        line-height: 1.6;
+      }
+      #google-login-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 28px;
+        background: #fff;
+        color: #111;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 0.3px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        transition: transform 0.15s, box-shadow 0.15s;
+        font-family: 'Inter', sans-serif;
+      }
+      #google-login-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+      }
+      #google-login-btn img { width: 20px; height: 20px; }
+      #auth-error {
+        color: #ff6767;
+        font-size: 12px;
+        font-weight: 500;
+        text-align: center;
+        min-height: 18px;
+      }
+
+      /* ── USER PROFILE BAR ── */
+      #user-bar {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,103,103,0.15);
+        border-radius: 40px;
+        padding: 5px 12px 5px 6px;
+        margin-bottom: 12px;
+        width: 100%;
+        max-width: 420px;
+      }
+      #user-bar.visible { display: flex; }
+      #user-avatar {
+        width: 26px; height: 26px;
+        border-radius: 50%;
+        border: 1.5px solid #ff6767;
+        object-fit: cover;
+      }
+      #user-name {
+        flex: 1;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #admin-link {
+        display: none;
+        font-size: 10px;
+        font-weight: 600;
+        color: #ff6767;
+        text-decoration: none;
+        border: 1px solid rgba(255,103,103,0.35);
+        padding: 3px 9px;
+        border-radius: 20px;
+        transition: all 0.15s;
+        white-space: nowrap;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      #admin-link:hover { background: rgba(255,103,103,0.12); }
+      #lb-btn {
+        background: none;
+        border: 1px solid rgba(0,221,112,0.35);
+        color: #00dd70;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      #lb-btn:hover { background: rgba(0,221,112,0.1); }
+      #logout-btn {
+        background: none;
+        border: 1px solid rgba(255,255,255,0.12);
+        color: #666;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        transition: all 0.15s;
+      }
+      #logout-btn:hover { background: rgba(255,255,255,0.06); color: #aaa; }
+
+      /* ── LEADERBOARD OVERLAY ── */
+      #lb-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 200;
+        backdrop-filter: blur(4px);
+      }
+      #lb-overlay.lb-overlay-visible { display: block; }
+
+      /* ── LEADERBOARD PANEL ── */
+      #lb-panel {
+        position: fixed;
+        top: 0;
+        right: -380px;
+        width: 360px;
+        max-width: 95vw;
+        height: 100vh;
+        background: #111118;
+        border-left: 1px solid rgba(255,103,103,0.2);
+        z-index: 201;
+        transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+        display: flex;
+        flex-direction: column;
+        box-shadow: -12px 0 48px rgba(0,0,0,0.7);
+      }
+      #lb-panel.lb-open { right: 0; }
+
+      .lb-header {
+        padding: 20px 16px 14px;
+        border-bottom: 1px solid rgba(255,255,255,0.07);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .lb-header-kto {
+        font-size: 15px;
+        font-weight: 900;
+        color: #ff6767;
+        letter-spacing: 1px;
+      }
+      .lb-header h2 {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      #lb-close {
+        background: none;
+        border: none;
+        color: #555;
+        font-size: 20px;
+        cursor: pointer;
+        line-height: 1;
+        padding: 0 4px;
+        transition: color 0.15s;
+        font-family: 'Inter', sans-serif;
+      }
+      #lb-close:hover { color: #fff; }
+
+      .lb-date-row {
+        padding: 10px 16px;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .lb-date-row label {
+        font-size: 9px;
+        font-weight: 700;
+        color: #555;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      #lb-date {
+        flex: 1;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 8px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 5px 10px;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+      }
+      #lb-date::-webkit-calendar-picker-indicator { filter: invert(0.5); }
+
+      .lb-tabs {
+        display: flex;
+        gap: 0;
+        padding: 10px 16px 0;
+      }
+      .lb-tab {
+        flex: 1;
+        padding: 8px 6px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        color: #555;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        letter-spacing: 0.5px;
+        font-family: 'Inter', sans-serif;
+        transition: all 0.15s;
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .lb-tab:first-child { border-radius: 8px 0 0 8px; }
+      .lb-tab:last-child  { border-radius: 0 8px 8px 0; }
+      .lb-tab:not(:last-child) { border-right: none; }
+      .lb-tab-active {
+        background: #ff6767;
+        border-color: #ff6767;
+        color: #fff;
+        box-shadow: 0 2px 10px rgba(255,103,103,0.3);
+      }
+      .lb-tab:hover:not(.lb-tab-active) { background: rgba(255,103,103,0.1); color: #ff6767; border-color: rgba(255,103,103,0.2); }
+
+      #lb-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255,103,103,0.2) transparent;
+      }
+      #lb-list::-webkit-scrollbar { width: 3px; }
+      #lb-list::-webkit-scrollbar-thumb { background: rgba(255,103,103,0.25); border-radius: 2px; }
+
+      .lb-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        margin-bottom: 6px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: background 0.15s;
+      }
+      .lb-row:hover { background: rgba(255,255,255,0.06); }
+      .lb-rank {
+        font-size: 15px;
+        min-width: 26px;
+        text-align: center;
+        font-weight: 700;
+        color: #ff6767;
+      }
+      .lb-avatar {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(255,103,103,0.35);
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .lb-avatar-fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #cc3333, #ff6767);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+        border-radius: 50%;
+        width: 30px; height: 30px;
+        flex-shrink: 0;
+      }
+      .lb-name {
+        flex: 1;
+        font-size: 13px;
+        font-weight: 500;
+        color: #e0e0e0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lb-score { font-size: 13px; font-weight: 700; white-space: nowrap; }
+      .lb-score-pos { color: #00dd70; }
+      .lb-score-neg { color: #ff6767; }
+
+      .lb-loading, .lb-empty {
+        text-align: center;
+        color: #444;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 40px 20px;
+        line-height: 2;
+      }
+
+      .lb-footer {
+        padding: 10px 16px;
+        border-top: 1px solid rgba(255,255,255,0.05);
+        text-align: center;
+        font-size: 9px;
+        font-weight: 600;
+        color: rgba(255,255,255,0.15);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+    </style>
+    <script type="module" crossorigin src="/assets/main-BC2y5Zez.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/db-CLpgzlVx.js">
+  </head>
+  <body>
+    <!-- AUTH OVERLAY -->
+    <div id="auth-overlay">
+      <div class="auth-logo">
+        <div class="auth-kto">KTO</div>
+        <div class="auth-fortune">Fortune</div>
+      </div>
+      <p>Sign in to play</p>
+      <button id="google-login-btn">
+        <img src="https://www.google.com/favicon.ico" alt="Google" />
+        Continue with Google
+      </button>
+      <div id="auth-error"></div>
+    </div>
+
+    <!-- LEADERBOARD SIDE PANEL -->
+    <div id="lb-overlay"></div>
+    <div id="lb-panel">
+      <div class="lb-header">
+        <span class="lb-header-kto">KTO</span>
+        <h2>Leaderboard</h2>
+        <button id="lb-close">×</button>
+      </div>
+      <div class="lb-date-row">
+        <label>Date</label>
+        <input type="date" id="lb-date" />
+      </div>
+      <div class="lb-tabs">
+        <button class="lb-tab lb-tab-active" data-lb-tab="totalWon">🏆 Won</button>
+        <button class="lb-tab" data-lb-tab="netProfit">💰 Profit</button>
+        <button class="lb-tab" data-lb-tab="bestWin">⚡ Best</button>
+      </div>
+      <div id="lb-list">
+        <div class="lb-loading">Loading...</div>
+      </div>
+      <div class="lb-footer">Live · Top 10 per category</div>
+    </div>
+
+    <div id="app">
+
+      <!-- USER BAR -->
+      <div id="user-bar">
+        <img id="user-avatar" src="" alt="avatar" />
+        <span id="user-name"></span>
+        <button id="lb-btn">Board</button>
+        <a id="admin-link" href="/backoffice.html" target="_blank">Admin</a>
+        <button id="logout-btn">Sign out</button>
+      </div>
+
+      <!-- KTO WORDMARK HEADER -->
+      <header>
+        <div class="kto-wordmark">
+          <span class="kto-brand">KTO</span>
+          <span class="kto-game">Fortune</span>
+        </div>
+        <p>Free to Play</p>
+      </header>
+
+      <div id="stats">
+        <div class="stat">
+          <div class="stat-label">Points</div>
+          <div class="stat-value" id="stat-points">1,000</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Spins</div>
+          <div class="stat-value" id="stat-spins">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Won</div>
+          <div class="stat-value" id="stat-won">0</div>
+        </div>
+      </div>
+
+      <div id="game-card">
+        <div id="ft-banner">🐯 Fortune Tiger Feature Active</div>
+        <div id="x10-banner">×10 Multiplier!</div>
+
+        <div id="game-canvas"></div>
+
+        <div id="message">Spin to begin your fortune!</div>
+
+        <div id="bet-selector">
+          <div class="bet-label">Bet per spin</div>
+          <div class="bet-buttons">
+            <button class="bet-btn" data-bet="5">5</button>
+            <button class="bet-btn" data-bet="10">10</button>
+            <button class="bet-btn" data-bet="20">20</button>
+            <button class="bet-btn" data-bet="50">50</button>
+            <button class="bet-btn" data-bet="100">100</button>
+          </div>
+        </div>
+
+        <button id="spin-btn">Spin</button>
+        <button id="reset-btn">Reset — 1,000 Points</button>
+      </div>
+
+      <div id="paytable">
+        <div class="paytable-title">Paytable · Multiplier × Bet ÷ 10</div>
+        <div class="paytable-grid">
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#CE93D8;"></span>
+            <span class="paytable-label">Wild</span>
+            <span class="paytable-payout">×250</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FFD700;"></span>
+            <span class="paytable-label">Tiger</span>
+            <span class="paytable-payout">×250</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FFA040;"></span>
+            <span class="paytable-label">Gold Ingot</span>
+            <span class="paytable-payout">×100</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#00E676;"></span>
+            <span class="paytable-label">Lucky Clover</span>
+            <span class="paytable-payout">×25</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FFCC00;"></span>
+            <span class="paytable-label">Coin Bag</span>
+            <span class="paytable-payout">×10</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FF4444;"></span>
+            <span class="paytable-label">Envelope</span>
+            <span class="paytable-payout">×8</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FF6D00;"></span>
+            <span class="paytable-label">Firecracker</span>
+            <span class="paytable-payout">×5</span>
+          </div>
+          <div class="paytable-row">
+            <span class="paytable-swatch" style="background:#FF9100;"></span>
+            <span class="paytable-label">Orange</span>
+            <span class="paytable-payout">×3</span>
+          </div>
+        </div>
+        <div class="paytable-note">All 9 positions winning → ×10 Multiplier applied</div>
+      </div>
+
+      <footer>KTO Fortune · Free to Play · No real money · Entertainment only</footer>
+
+    </div>
+  </body>
+</html>
